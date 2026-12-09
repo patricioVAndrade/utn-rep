@@ -159,7 +159,7 @@ const totalCursos = (otrosRaw || []).length;
 const nombreCurso = `${curso?.identificador || ''} de ${materia?.nombre || ''}`;
 const profesTexto = profesores.map((p: any) => p.nombre_completo).join(', ');
 const seoDescription = [
-  `Opiniones del curso ${nombreCurso} en la UTN FRC${profesTexto ? `, con ${profesTexto}` : ''}.`,
+  `Opiniones y reseñas del curso (comisión) ${nombreCurso} en la UTN FRC${profesTexto ? `, con ${profesTexto}` : ''}.`,
   totalResenas ? `${nota(promedio)} ★ en ${totalResenas} reseña${totalResenas !== 1 ? 's' : ''} de estudiantes.` : '',
   'Cómo se aprueba, horarios y qué dicen los alumnos.',
 ].filter(Boolean).join(' ');

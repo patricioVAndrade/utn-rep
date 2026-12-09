@@ -53,7 +53,7 @@ const anios = [1, 2, 3, 4, 5]
 const sinDatos = materias.filter((m: any) => !mejor.has(m.id)).length;
 
 const titulo = '¿Qué curso elegir en Sistemas? El mejor puntuado de cada materia - UTN FRC';
-const descripcion = 'Qué curso elegir para cada materia de Ingeniería en Sistemas de la UTN FRC (Córdoba): el curso mejor puntuado por los estudiantes, con sus profesores y su nota.';
+const descripcion = 'Qué curso o comisión elegir para cada materia de Ingeniería en Sistemas de la UTN FRC (Córdoba): recomendaciones de estudiantes, con el curso mejor puntuado, sus profesores y su nota.';
 const lista = anios.flatMap((a) => a.filas);
 const schema = JSON.stringify({
   '@context': 'https://schema.org',
