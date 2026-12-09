@@ -68,7 +68,7 @@ Todo lo necesario está en la carpeta del proyecto `pase-a-produccion/` (empezá
 
 ## No es un sitio oficial (9/12)
 
-Después de un aviso del centro de estudiantes (otra app se hacía pasar por la facultad y sacaba datos), Pato pidió que se vea en todos lados que UTN REP no es de la UTN: franja en el pie de todas las páginas (`.no-oficial` en `Layout.astro`) y en la ventana de ingreso (`.no-oficial-login`), con "Nunca te vamos a pedir tu usuario ni tu contraseña de Autogestión". El ingreso con Google pide solo lo básico (sin `access_type=offline`). Nunca pedir datos de Autogestión ni del mail de la UTN.
+Después de un aviso del centro de estudiantes (otra app se hacía pasar por la facultad y sacaba datos), Pato pidió que se vea en todos lados que UTN REP no es de la UTN: línea "Sitio no oficial: no pertenece a la UTN" debajo de la bajada del logo (`.lema .l3`), franja en el pie de todas las páginas (`.no-oficial` en `Layout.astro`) y en la ventana de ingreso (`.no-oficial-login`), con "Nunca te vamos a pedir tu usuario ni tu contraseña de Autogestión". El ingreso con Google pide solo lo básico (sin `access_type=offline`). Nunca pedir datos de Autogestión ni del mail de la UTN.
 
 ## SEO (26/11)
 
