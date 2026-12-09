@@ -10,6 +10,7 @@ import Quien from '../../components/Quien.astro';
 import { autoresDeResenas } from '../../lib/fichas';
 import { supabase } from '../../lib/supabase';
 import { DOMINIO } from '../../lib/seo';
+import { siglaMateria } from '../../lib/horarios';
 import { anioLabel, compararCursos, nota, tiempoRelativo } from '../../lib/format';
 
 const { id } = Astro.params;
@@ -129,13 +130,16 @@ const fecha = (iso: string | null) => {
 // SEO y datos estructurados: que responda a "¿qué curso elijo para esta materia?"
 const mejor = conResenas.find((f: any) => f.count >= 2);
 const profesDe = (f: any) => f.profes.map((p: any) => p.nombre_completo).slice(0, 2).join(' y ');
-const seoTitle = `${materia.nombre}: opiniones y qué curso elegir - UTN FRC`;
+// La sigla que usan los estudiantes (AED, AM1, SPN), si la materia tiene una
+const sigla = siglaMateria(materia.nombre).replace(/ (I{1,3})$/, (_, r: string) => String(r.length)).replace(/ /g, '');
+const conSigla = /^[A-Z]{2,}\d?$/.test(sigla) ? `${materia.nombre} (${sigla})` : materia.nombre;
+const seoTitle = `${materia.nombre}: qué curso elegir y opiniones - UTN FRC Córdoba`;
 const seoDescription = [
   totalResenas
-    ? `¿Qué curso elegir para ${materia.nombre} en la UTN FRC? ${totalResenas} reseña${totalResenas !== 1 ? 's' : ''} de estudiantes sobre ${lista.length} curso${lista.length !== 1 ? 's' : ''}.`
-    : `¿Qué curso elegir para ${materia.nombre} en la UTN FRC? Opiniones de estudiantes sobre sus ${lista.length} curso${lista.length !== 1 ? 's' : ''}.`,
+    ? `¿Qué curso o comisión elegir para ${conSigla} en la UTN FRC? ${totalResenas} reseña${totalResenas !== 1 ? 's' : ''} de estudiantes sobre ${lista.length} curso${lista.length !== 1 ? 's' : ''}.`
+    : `¿Qué curso o comisión elegir para ${conSigla} en la UTN FRC? Opiniones de estudiantes sobre sus ${lista.length} curso${lista.length !== 1 ? 's' : ''}.`,
   mejor ? `El mejor puntuado es ${mejor.cursos?.identificador}${mejor.profes.length ? `, con ${profesDe(mejor)}` : ''} (${nota(mejor.promedio)} ★).` : '',
-  'Profesores, horarios y cuántos promocionan.',
+  'Recomendaciones, profesores, horarios y cuántos promocionan.',
 ].filter(Boolean).join(' ');
 const schemaObject: any = {
   '@context': 'https://schema.org/',

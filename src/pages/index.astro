@@ -133,8 +133,8 @@ const fmt = (n: number | null | undefined) => (n || 0).toLocaleString('es-AR');
 ---
 
 <Layout
-  title="UTN REP: opiniones de cursos, materias y profesores de la UTN FRC"
-  description="¿Qué curso elegir? Reseñas de estudiantes sobre cada curso, materia y profesor de Ingeniería en Sistemas de la UTN Facultad Regional Córdoba."
+  title="¿Qué curso elegir? Opiniones de Sistemas en la UTN FRC (Córdoba) | UTN REP"
+  description="Opiniones, reseñas y recomendaciones de estudiantes sobre cada curso (comisión), materia, cátedra y profesor de Ingeniería en Sistemas de Información (ISI) de la UTN Facultad Regional Córdoba, para elegir antes de inscribirte."
   tab="materias"
   forumClass="home"
   crumbs={[{ label: 'Materias' }]}
@@ -145,7 +145,7 @@ const fmt = (n: number | null | undefined) => (n || 0).toLocaleString('es-AR');
 
   <div class="layout">
     <div class="main">
-      <h1 class="sr">Materias de Ingeniería en Sistemas, UTN FRC</h1>
+      <h1 class="sr">Qué curso elegir: opiniones de las materias de Ingeniería en Sistemas, UTN FRC (Córdoba)</h1>
       <div class="jump">
         <span>Ir a:</span>
         {anios.map((a) => <a class:list={['yj', `y${a.n}`]} href={`#anio-${a.n}`}>{a.n}.º año</a>)}
@@ -253,6 +253,14 @@ const fmt = (n: number | null | undefined) => (n || 0).toLocaleString('es-AR');
         <div class="in">
           <span>Contá cómo te fue y ayudá a otros a elegir curso.</span>
           <a class="btn primary big" href="/nueva-resena"><Icon name="pen" /> Escribir una reseña</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>¿Qué curso elegir?</h3>
+        <div class="in">
+          <span>El mejor puntuado de cada materia.</span>
+          <a href="/que-curso-elegir">Ver la lista</a>
         </div>
       </section>
 

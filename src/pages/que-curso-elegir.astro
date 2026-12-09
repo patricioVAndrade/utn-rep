@@ -1,0 +1,132 @@
+---
+// "¿Qué curso elegir?": el curso mejor puntuado de cada materia, por año.
+// Es la página que responde a esa búsqueda en Google (SEO, 9/12).
+import Layout from '../layouts/Layout.astro';
+import Stars from '../components/Stars.astro';
+import { supabase } from '../lib/supabase';
+import { anioLabel, compararCursos, nota } from '../lib/format';
+import { DOMINIO } from '../lib/seo';
+
+/** Con menos reseñas que esto, un curso no cuenta como "el mejor puntuado". */
+const MIN_RESENAS = 2;
+
+const [{ data: materiasRaw }, { data: statsRaw }, { data: dictadosRaw }] = await Promise.all([
+  supabase.from('materias').select('id, nombre, nivel').order('nivel').order('nombre'),
+  supabase.from('stats_dictados').select('dictado_id, materia_id, cantidad, promedio'),
+  supabase.from('dictados').select('id, materia_id, cursos ( identificador ), dictado_profesores ( profesores ( id, nombre_completo ) )'),
+]);
+
+const one = (x: any) => (Array.isArray(x) ? x[0] || null : x || null);
+const dictado = new Map((dictadosRaw || []).map((d: any) => [d.id, d]));
+const cursosDe = new Map<number, number>();
+(dictadosRaw || []).forEach((d: any) => cursosDe.set(d.materia_id, (cursosDe.get(d.materia_id) || 0) + 1));
+
+type Fila = { materia: any; dictadoId: number; curso: string; profes: any[]; promedio: number; cantidad: number; cursos: number };
+const mejor = new Map<number, Fila>();
+(statsRaw || []).forEach((s: any) => {
+  if (s.cantidad < MIN_RESENAS) return;
+  const d: any = dictado.get(s.dictado_id);
+  if (!d) return;
+  const actual = mejor.get(s.materia_id);
+  const curso = one(d.cursos)?.identificador || '';
+  if (actual && (actual.promedio > s.promedio || (actual.promedio === s.promedio && (actual.cantidad > s.cantidad || (actual.cantidad === s.cantidad && compararCursos(actual.curso, curso) <= 0))))) return;
+  mejor.set(s.materia_id, {
+    materia: null,
+    dictadoId: d.id,
+    curso,
+    profes: (d.dictado_profesores || []).map((dp: any) => one(dp.profesores)).filter(Boolean),
+    promedio: s.promedio,
+    cantidad: s.cantidad,
+    cursos: cursosDe.get(s.materia_id) || 1,
+  });
+});
+
+const materias = materiasRaw || [];
+const anios = [1, 2, 3, 4, 5]
+  .map((n) => ({
+    n,
+    filas: materias
+      .filter((m: any) => m.nivel === n && mejor.has(m.id))
+      .map((m: any) => ({ ...(mejor.get(m.id) as Fila), materia: m })),
+  }))
+  .filter((a) => a.filas.length > 0);
+const sinDatos = materias.filter((m: any) => !mejor.has(m.id)).length;
+
+const titulo = '¿Qué curso elegir en Sistemas? El mejor puntuado de cada materia - UTN FRC';
+const descripcion = 'Qué curso o comisión elegir para cada materia de Ingeniería en Sistemas de la UTN FRC (Córdoba): recomendaciones de estudiantes, con el curso mejor puntuado, sus profesores y su nota.';
+const lista = anios.flatMap((a) => a.filas);
+const schema = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'El curso mejor puntuado de cada materia de Ingeniería en Sistemas, UTN FRC',
+  numberOfItems: lista.length,
+  itemListElement: lista.map((f, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: `${f.materia.nombre}: ${f.curso}`,
+    url: `${DOMINIO}/dictado/${f.dictadoId}`,
+  })),
+});
+const profesTexto = (f: Fila) => f.profes.map((p: any) => p.nombre_completo).join(', ');
+---
+
+<Layout
+  title={titulo}
+  description={descripcion}
+  schema={schema}
+  tab="materias"
+  crumbs={[{ label: 'Materias', href: '/' }, { label: '¿Qué curso elegir?' }]}
+>
+  <div class="layout single">
+    <div class="main">
+      <div class="topic">
+        <div>
+          <h1>¿Qué curso elegir?</h1>
+          <p>El curso mejor puntuado de cada materia de Ingeniería en Sistemas de la UTN FRC, según las reseñas de los estudiantes.</p>
+        </div>
+      </div>
+
+      {anios.length === 0 ? (
+        <div class="empty"><span>Todavía no hay reseñas suficientes.</span></div>
+      ) : anios.map((a) => (
+        <section aria-labelledby={`anio-${a.n}`}>
+          <h2 id={`anio-${a.n}`} class="elegir-anio">{anioLabel(a.n).replace(/^./, (c) => c.toUpperCase())}</h2>
+          <div class="grid-tbl stack">
+            <table>
+              <thead>
+                <tr><th>Materia</th><th>Curso</th><th>Profesores</th><th>Nota</th><th></th></tr>
+              </thead>
+              <tbody>
+                {a.filas.map((f) => (
+                  <tr>
+                    <td><a href={`/materia/${f.materia.id}`}>{f.materia.nombre}</a></td>
+                    <td style="white-space:nowrap"><a class="curso" href={`/dictado/${f.dictadoId}`}>{f.curso}</a></td>
+                    <td>{f.profes.length ? f.profes.map((p: any, i: number) => <>{i > 0 && ', '}<a href={`/profesor/${p.id}`}>{p.nombre_completo}</a></>) : <span class="sub">Sin cargar</span>}</td>
+                    <td style="white-space:nowrap"><Stars value={f.promedio} /> {nota(f.promedio)} <span class="sub">({f.cantidad})</span></td>
+                    <td style="white-space:nowrap">{f.cursos > 1 && <a href={`/materia/${f.materia.id}/comparar`}>Comparar los {f.cursos}</a>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div class="cards-sm">
+              {a.filas.map((f) => (
+                <div class="ccard">
+                  <a href={`/materia/${f.materia.id}`}><b>{f.materia.nombre}</b></a>
+                  <span><a class="curso" href={`/dictado/${f.dictadoId}`}>{f.curso}</a> <Stars value={f.promedio} /> <b>{nota(f.promedio)}</b> <span class="sub">· {f.cantidad} reseñas</span></span>
+                  {f.profes.length > 0 && <span class="sub">{profesTexto(f)}</span>}
+                  {f.cursos > 1 && <a class="sub" href={`/materia/${f.materia.id}/comparar`}>Comparar los {f.cursos} cursos</a>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      ))}
+
+      {sinDatos > 0 && <p class="sub">Las materias sin reseñas suficientes no aparecen. <a href="/">Ver todas las materias</a>.</p>}
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .elegir-anio { font: bold 18px var(--f-title); margin: 18px 0 8px; }
+</style>

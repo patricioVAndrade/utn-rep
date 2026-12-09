@@ -72,7 +72,7 @@ Después de un aviso del centro de estudiantes (otra app se hacía pasar por la 
 
 ## SEO (26/11)
 
-Todo en `src/lib/seo.ts`: la dirección canónica es siempre `https://www.utnrep.app` + la ruta sin parámetros (Google muestra el sitio con www). Los Preview y la compu llevan `noindex` y su `robots.txt` (`src/pages/robots.txt.ts`) no deja indexar nada. Las páginas de cuenta, búsqueda y formularios pasan `noindex` al Layout. El Layout pone los datos de la organización (con el logo `icono-512.png`) y las migas de pan para Google. Materia, curso y profesor arman título y descripción con los datos (en la materia: "¿Qué curso elegir para X?" y el mejor puntuado con 2 reseñas o más) y el JSON-LD `Course`. Los íconos PNG salen de `public/favicon.svg` con `node scripts/iconos/armar.mjs`.
+Todo en `src/lib/seo.ts`: la dirección canónica es siempre `https://www.utnrep.app` + la ruta sin parámetros (Google muestra el sitio con www). Los Preview y la compu llevan `noindex` y su `robots.txt` (`src/pages/robots.txt.ts`) no deja indexar nada. Las páginas de cuenta, búsqueda y formularios pasan `noindex` al Layout. El Layout pone los datos de la organización (con el logo `icono-512.png`) y las migas de pan para Google. Materia, curso y profesor arman título y descripción con los datos (en la materia: "¿Qué curso elegir para X?" y el mejor puntuado con 2 reseñas o más) y el JSON-LD `Course`. Los íconos PNG salen de `public/favicon.svg` con `node scripts/iconos/armar.mjs`. `/que-curso-elegir` (9/12) lista el curso mejor puntuado de cada materia (2 reseñas o más) por año, para la búsqueda "qué curso elegir utn frc"; lo enlazan el inicio y el pie. Los datos para Google aclaran que no es un sitio oficial.
 
 ## Probar sin base
 
