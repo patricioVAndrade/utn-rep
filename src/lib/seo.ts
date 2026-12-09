@@ -31,6 +31,7 @@ export function datosDelSitio(origen: string) {
     name: 'UTN REP',
     url: `${origen}/`,
     logo: { '@type': 'ImageObject', url: `${origen}/icono-512.png`, width: 512, height: 512 },
+    description: 'Sitio hecho por estudiantes. No es un sitio oficial de la UTN ni de la Facultad Regional Córdoba.',
   };
   const sitio = {
     '@type': 'WebSite',
@@ -38,7 +39,7 @@ export function datosDelSitio(origen: string) {
     name: 'UTN REP',
     alternateName: ['UTNREP', 'UTN REP FRC'],
     url: `${origen}/`,
-    description: 'Opiniones y reseñas de estudiantes sobre cursos, materias y profesores de Ingeniería en Sistemas de la UTN FRC.',
+    description: 'Opiniones de estudiantes para elegir curso en Ingeniería en Sistemas de la UTN FRC (Córdoba). Hecho por estudiantes, no es un sitio oficial.',
     inLanguage: 'es-AR',
     publisher: { '@id': organizacion['@id'] },
   };

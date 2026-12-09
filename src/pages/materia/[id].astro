@@ -129,7 +129,7 @@ const fecha = (iso: string | null) => {
 // SEO y datos estructurados: que responda a "¿qué curso elijo para esta materia?"
 const mejor = conResenas.find((f: any) => f.count >= 2);
 const profesDe = (f: any) => f.profes.map((p: any) => p.nombre_completo).slice(0, 2).join(' y ');
-const seoTitle = `${materia.nombre}: opiniones y qué curso elegir - UTN FRC`;
+const seoTitle = `${materia.nombre}: qué curso elegir y opiniones - UTN FRC Córdoba`;
 const seoDescription = [
   totalResenas
     ? `¿Qué curso elegir para ${materia.nombre} en la UTN FRC? ${totalResenas} reseña${totalResenas !== 1 ? 's' : ''} de estudiantes sobre ${lista.length} curso${lista.length !== 1 ? 's' : ''}.`

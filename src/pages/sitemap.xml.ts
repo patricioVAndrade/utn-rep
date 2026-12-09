@@ -27,6 +27,7 @@ export const GET: APIRoute = async () => {
 
   const urls: Array<{ loc: string; lastmod?: string }> = [
     { loc: '/', lastmod: ultimaSitio },
+    { loc: '/que-curso-elegir', lastmod: ultimaSitio },
     { loc: '/recientes', lastmod: ultimaSitio },
     { loc: '/finales' },
     { loc: '/sobre' },
