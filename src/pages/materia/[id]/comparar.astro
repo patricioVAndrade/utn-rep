@@ -17,7 +17,7 @@ const { data: materia } = await supabase
   .single();
 
 if (!materia) {
-  return Astro.redirect('/404');
+  return Astro.rewrite('/404');
 }
 
 const { data: dictados } = await supabase
