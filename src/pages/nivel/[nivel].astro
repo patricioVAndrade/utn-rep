@@ -11,7 +11,7 @@ const { nivel } = Astro.params;
 const nivelNum = parseInt(nivel || '1');
 
 if (isNaN(nivelNum) || nivelNum < 1 || nivelNum > 5) {
-  return Astro.redirect('/');
+  return Astro.rewrite('/404');
 }
 
 // Materias de este año

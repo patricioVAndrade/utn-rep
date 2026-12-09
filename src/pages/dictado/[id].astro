@@ -43,7 +43,7 @@ const { data: dictado, error } = await supabase
 
 if (error || !dictado) {
   if (error) console.error('[dictado] Error de Supabase:', error.message);
-  return Astro.redirect('/404');
+  return Astro.rewrite('/404');
 }
 
 // Última actualización de la información del curso (sin contar reseñas)

@@ -17,7 +17,7 @@ const { data: profesor } = await supabase
   .single();
 
 if (!profesor) {
-  return Astro.redirect('/404');
+  return Astro.rewrite('/404');
 }
 
 // Todos los cursos donde da clases, con materia, turno y compañeros
