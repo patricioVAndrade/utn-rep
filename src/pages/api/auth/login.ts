@@ -40,10 +40,6 @@ export const GET: APIRoute = async ({ request, cookies, url, clientAddress }) =>
     provider,
     options: {
       redirectTo,
-      queryParams: {
-        access_type: 'offline',
-        prompt: 'consent',
-      },
     },
   });
 
