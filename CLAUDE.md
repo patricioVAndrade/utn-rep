@@ -74,6 +74,10 @@ Después de un aviso del centro de estudiantes (otra app se hacía pasar por la 
 
 Todo en `src/lib/seo.ts`: la dirección canónica es siempre `https://www.utnrep.app` + la ruta sin parámetros (Google muestra el sitio con www). Los Preview y la compu llevan `noindex` y su `robots.txt` (`src/pages/robots.txt.ts`) no deja indexar nada. Las páginas de cuenta, búsqueda y formularios pasan `noindex` al Layout. El Layout pone los datos de la organización (con el logo `icono-512.png`) y las migas de pan para Google. Materia, curso y profesor arman título y descripción con los datos (en la materia: "¿Qué curso elegir para X?" y el mejor puntuado con 2 reseñas o más) y el JSON-LD `Course`. Los íconos PNG salen de `public/favicon.svg` con `node scripts/iconos/armar.mjs`. `/que-curso-elegir` (9/12) lista el curso mejor puntuado de cada materia (2 reseñas o más) por año, para la búsqueda "qué curso elegir utn frc"; lo enlazan el inicio y el pie. Los datos para Google aclaran que no es un sitio oficial.
 
+## API de promedios para sitios amigos (13/12)
+
+`GET /api/promedios` (`src/lib/promedios.ts`) devuelve el promedio y la cantidad de reseñas de cada materia y de cada curso, con sus links canónicos, para el sitio de Fede (los muestra con link a UTN REP; las reseñas se leen acá). Pide `Authorization: Bearer PROMEDIOS_CLAVE` (variable de Vercel, solo Production; sin ella da 401). Mismo cálculo que el sitio: curso = promedio de sus reseñas; materia = promedio de todas las reseñas de sus cursos. Escala 1 a 5, un decimal. No trae textos ni usuarios. En el Firewall de Vercel la ruta va en la regla Bypass, como el cron. Pasos para Pato: `docs/API-PROMEDIOS.md`.
+
 ## Probar sin base
 
 `npm run dev:mock` levanta el sitio con datos inventados (`dev/mock/`), sin Supabase. Con sesión y admin: `MOCK_USER=1 ADMIN_IDS=u-demo npm run dev:mock`. El mock implementa lo justo de PostgREST; si una página usa un filtro nuevo, agregalo en `dev/mock/supabase-mock.ts`.
