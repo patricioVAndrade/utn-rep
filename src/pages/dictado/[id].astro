@@ -226,7 +226,6 @@ if (totalResenas > 0) {
           <a class="btn primary" href={escribir}><Icon name="pen" /> Escribir una reseña de este curso</a>
           <ShareButton titulo={`Reseñas de ${materia?.nombre}, curso ${curso?.identificador}, en UTN REP`} />
           <PensandoBoton dictadoId={dictado.id} />
-          {grupo && <a class="btn quiet" href={grupo.grupo_whatsapp} target="_blank" rel="noopener nofollow"><Icon name="team" /> Grupo de WhatsApp del {grupo.identificador}</a>}
         </div>
       </div>
 
@@ -303,6 +302,14 @@ if (totalResenas > 0) {
     </div>
 
     <aside class="side" aria-label="Datos del curso">
+      {grupo && (
+        <section class="panel">
+          <h3>Grupo de WhatsApp del {grupo.identificador}</h3>
+          <div class="in">
+            <a class="btn wa" href={grupo.grupo_whatsapp} target="_blank" rel="noopener nofollow"><Icon name="whatsapp" /> Entrar al grupo</a>
+          </div>
+        </section>
+      )}
       {totalResenas < POCAS_RESENAS && (
         <section class="panel pedir">
           <h3>{totalResenas ? 'Este curso tiene pocas reseñas' : 'Este curso no tiene reseñas'}</h3>
