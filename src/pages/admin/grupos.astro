@@ -1,0 +1,106 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import AdminNav from '../../components/AdminNav.astro';
+import { isAdmin } from '../../lib/admin';
+import { supabaseAdmin } from '../../lib/supabase-admin';
+import { ADMIN_CSRF_HEADER } from '../../lib/admin-guards';
+import { tokenCsrf } from '../../lib/admin-csrf';
+import { compararCursos } from '../../lib/format';
+import { cursoGeneral } from '../../lib/grupos';
+
+// Grupo de WhatsApp general de cada curso (migración 22)
+const user = Astro.locals.user;
+if (!user || !isAdmin(user.id)) return Astro.redirect('/');
+const csrfToken = tokenCsrf(Astro.cookies);
+
+const { data, error } = await supabaseAdmin.from('cursos').select('id, identificador, grupo_whatsapp').range(0, 9999);
+if (error) console.error('[admin/grupos]', error.message);
+const cursos = ((data || []) as any[]).sort((a, b) => compararCursos(a.identificador, b.identificador));
+const conGrupo = cursos.filter((c) => c.grupo_whatsapp).length;
+---
+
+<Layout title="Grupos de WhatsApp - Panel de admin" crumbs={[{ label: 'Panel de admin', href: '/admin' }, { label: 'Grupos de WhatsApp' }]}>
+  <div id="admin-csrf" hidden data-h={ADMIN_CSRF_HEADER} data-t={csrfToken}></div>
+  <div class="admin-wrap">
+    <AdminNav actual="grupos" />
+    <div class="admin-main">
+      <div class="topic">
+        <div>
+          <h1>Grupos de WhatsApp</h1>
+          <p>{error ? 'Falta correr la migración 22 en la base.' : `${conGrupo} de ${cursos.length} cursos con grupo.`}</p>
+        </div>
+      </div>
+
+      {!error && (
+        <>
+          <section class="panel aform">
+            <h2>Pegar varios</h2>
+            <div class="in">
+              <label class="field"><span>Un curso por línea, con su link</span>
+                <textarea id="g-varios" class="ainput" rows="4" placeholder="4K1 https://chat.whatsapp.com/..."></textarea>
+              </label>
+              <div class="acts"><button type="button" class="btn quiet" id="g-completar">Completar la lista</button></div>
+              <p class="sub hidden" id="g-resultado" role="status"></p>
+            </div>
+          </section>
+
+          <form id="g-form">
+            <div class="grid-tbl">
+              <table>
+                <thead><tr><th>Curso</th><th>Link del grupo</th></tr></thead>
+                <tbody>
+                  {cursos.map((c) => (
+                    <tr>
+                      <td><b>{c.identificador}</b></td>
+                      <td><input type="text" inputmode="url" class="ainput" style="width:100%" data-id={c.id} data-curso={c.identificador} data-antes={c.grupo_whatsapp || ''} value={c.grupo_whatsapp || ''} aria-label={`Link del grupo del ${c.identificador}`} placeholder={cursoGeneral(c.identificador) ? `Usa el del ${cursoGeneral(c.identificador)}` : ''} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div class="toolbar"><button type="submit" class="btn primary">Guardar grupos</button></div>
+          </form>
+        </>
+      )}
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { adminFetch, aviso } from '../../scripts/admin-api';
+  import { leerLineasGrupos } from '../../lib/grupos';
+
+  const campos = [...document.querySelectorAll<HTMLInputElement>('#g-form input[data-id]')];
+
+  // Completa la lista sin guardar: se revisa y después "Guardar grupos"
+  document.getElementById('g-completar')?.addEventListener('click', () => {
+    const texto = (document.getElementById('g-varios') as HTMLTextAreaElement).value;
+    const { grupos, sinLeer } = leerLineasGrupos(texto);
+    const faltan: string[] = [];
+    let listos = 0;
+    grupos.forEach((g) => {
+      const campo = campos.find((c) => c.dataset.curso === g.curso);
+      if (!campo) { faltan.push(g.curso); return; }
+      campo.value = g.url;
+      listos++;
+    });
+    const r = document.getElementById('g-resultado')!;
+    r.textContent = [
+      `${listos} completado${listos === 1 ? '' : 's'}. Falta guardar.`,
+      faltan.length ? `No existen en el sitio: ${faltan.join(', ')}.` : '',
+      sinLeer.length ? `No se entendieron: ${sinLeer.join(' | ')}` : '',
+    ].filter(Boolean).join(' ');
+    r.classList.remove('hidden');
+  });
+
+  document.getElementById('g-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const grupos = campos.filter((c) => c.value.trim() !== c.dataset.antes).map((c) => ({ id: Number(c.dataset.id), url: c.value.trim() }));
+    if (!grupos.length) { aviso('No hay cambios para guardar.'); return; }
+    try {
+      await adminFetch('/api/admin/cursos', { action: 'set_grupos', grupos });
+      aviso('Grupos guardados.');
+      setTimeout(() => location.reload(), 900);
+    } catch (err) { aviso((err as Error).message, true); }
+  });
+</script>

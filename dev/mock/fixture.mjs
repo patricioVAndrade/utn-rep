@@ -29,7 +29,7 @@ const TURNOS = ['MAÑANA', 'TARDE', 'NOCHE'];
 const cursoIds = {};
 for (const n of [1, 2, 3, 4, 5]) {
   for (let k = 1; k <= 10; k++) {
-    const ident = `${n}K${k}`; const c = { id: cid++, identificador: ident, anio_carrera: n, turno: TURNOS[(k - 1) % 3] }; cursos.push(c); cursoIds[ident] = c.id;
+    const ident = `${n}K${k}`; const c = { id: cid++, identificador: ident, anio_carrera: n, turno: TURNOS[(k - 1) % 3] }; if (k % 3 !== 0) c.grupo_whatsapp = `https://chat.whatsapp.com/Demo${ident}Grupo0000`; cursos.push(c); cursoIds[ident] = c.id;
   }
   MAT[n].forEach((nombre, i) => {
     const elec = ['Blockchain', 'Desarrollo de Aplicaciones con Objetos', 'Gestión de la Mejora de Procesos', 'Green Software', 'DevOps'].includes(nombre);

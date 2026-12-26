@@ -157,4 +157,5 @@ Lo que no se puede probar con Postman porque es de pantalla:
 - Admin > Resumen > Bot de Telegram: sin claves dice cuáles faltan; "Conectar el bot a este sitio" deja las dos direcciones iguales.
 - Materia con una reseña de 3 votos o más: panel "La más útil de la materia" con el curso y el link a la reseña; sin ninguna de 3 votos, no aparece.
 - Logo nuevo: encabezado a 1100 y 390 px, favicon en la pestaña (claro y oscuro), ícono al agregar el sitio a la pantalla del celular y la imagen al compartir un link en WhatsApp.
+- Grupos de WhatsApp (migración 22): Admin > Grupos de WhatsApp, "Pegar varios" completa la lista y avisa lo que no entendió; "Guardar grupos" (`POST /api/admin/cursos` `{ action: set_grupos, grupos: [{ id, url }] }`, admin + CSRF) rechaza lo que no es `chat.whatsapp.com` (400) y el mismo link en dos cursos (400); vacío lo saca. En el curso aparece "Grupo de WhatsApp del 4K1", también sin sesión; 4K1A usa el del 4K1 si no tiene uno propio; sin link no hay botón.
 - Cada página a 390 px y en modo noche.

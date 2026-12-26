@@ -3,7 +3,7 @@
 import { supabaseAdmin } from '../lib/supabase-admin';
 
 interface Props {
-  actual: 'resumen' | 'reportes' | 'moderacion' | 'resenas' | 'finales' | 'materias' | 'profesores' | 'importar' | 'usuarios';
+  actual: 'resumen' | 'reportes' | 'moderacion' | 'resenas' | 'finales' | 'materias' | 'grupos' | 'profesores' | 'importar' | 'usuarios';
 }
 const { actual } = Astro.props;
 const [{ count: repResenas }, { count: repFinales }] = await Promise.all([
@@ -20,6 +20,7 @@ const cur = (s: string) => (s === actual ? 'page' : undefined);
   <a href="/admin/resenas" aria-current={cur('resenas')}>Reseñas</a>
   <a href="/admin/finales" aria-current={cur('finales')}>Finales</a>
   <a href="/admin/materias" aria-current={cur('materias')}>Materias y cursos</a>
+  <a href="/admin/grupos" aria-current={cur('grupos')}>Grupos de WhatsApp</a>
   <a href="/admin/profesores" aria-current={cur('profesores')}>Profesores</a>
   <a href="/admin/usuarios" aria-current={cur('usuarios')}>Usuarios</a>
   <a href="/admin/importar" aria-current={cur('importar')}>Importar cuatrimestre</a>

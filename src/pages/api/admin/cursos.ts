@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
 import { noAutorizado, requireAdmin } from '../../../lib/admin-guards';
 import { json } from '../../../lib/http';
+import { limpiarGrupo } from '../../../lib/grupos';
 
 
 const ALLOWED_TURNOS = new Set(['MAÑANA', 'TARDE', 'NOCHE', 'INDEFINIDO']);
@@ -36,7 +37,7 @@ function normalizeBoolean(value: unknown): boolean {
 
 /**
  * POST /api/admin/cursos
- * Actions: create
+ * Actions: create, set_grupos (links de los grupos de WhatsApp, migración 22)
  */
 export const POST: APIRoute = async ({ request, cookies }) => {
   const user = await requireAdmin(request, cookies, { requireCsrf: true });
@@ -102,5 +103,42 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     return json({ success: true, data }, 201);
   }
 
-  return json({ error: 'Acción no válida. Solo "create" está soportado.' }, 400);
+  // { grupos: [{ id, url }] }: url vacía saca el grupo. Si hay algo mal no guarda ninguno.
+  if (action === 'set_grupos') {
+    const pedidos = Array.isArray(body.grupos) ? body.grupos : [];
+    if (!pedidos.length || pedidos.length > 300) return json({ error: 'No hay grupos para guardar.' }, 400);
+
+    const { data: cursos, error: errorCursos } = await supabaseAdmin.from('cursos').select('id, identificador, grupo_whatsapp').range(0, 9999);
+    if (errorCursos) {
+      console.error('Error leyendo grupos:', errorCursos);
+      return json({ error: 'No se pudieron leer los grupos. ¿Corriste la migración 22?' }, 500);
+    }
+    const nombre = new Map((cursos || []).map((c: any) => [c.id, c.identificador as string]));
+    const quedan = new Map((cursos || []).map((c: any) => [c.id, c.grupo_whatsapp as string | null]));
+    const cambios = new Map<number, string | null>();
+    for (const g of pedidos) {
+      const id = Number(g?.id);
+      if (!nombre.has(id)) return json({ error: 'Uno de los cursos no existe.' }, 400);
+      const texto = String(g?.url ?? '').trim();
+      const url = texto ? limpiarGrupo(texto) : null;
+      if (texto && !url) return json({ error: `El link del ${nombre.get(id)} no es de un grupo de WhatsApp.` }, 400);
+      cambios.set(id, url);
+      quedan.set(id, url);
+    }
+    // El mismo link en dos cursos es casi siempre un error al copiar
+    for (const [id, url] of cambios) {
+      const otro = url && [...quedan].find(([o, u]) => o !== id && u === url);
+      if (otro) return json({ error: `El ${nombre.get(id)} y el ${nombre.get(otro[0])} tienen el mismo link.` }, 400);
+    }
+    for (const [id, url] of cambios) {
+      const { error } = await supabaseAdmin.from('cursos').update({ grupo_whatsapp: url }).eq('id', id);
+      if (error) {
+        console.error('Error guardando grupo:', error);
+        return json({ error: `No se pudo guardar el grupo del ${nombre.get(id)}.` }, 500);
+      }
+    }
+    return json({ success: true, guardados: cambios.size });
+  }
+
+  return json({ error: 'Acción no válida.' }, 400);
 };
