@@ -123,6 +123,8 @@ Corren sin base (la base se simula con `vi.mock`). Hoy: 187 pruebas en 18 archiv
 
 Buscador tolerante (`src/lib/buscar.ts`, falta probar): `/buscar?q=1K1B` y `1k1 b` encuentran 1K1B; `1H10` encuentra 1H10/11; `aed`, `am1`, `analisis 1` encuentran la materia; `algoritmso`, `paradignas`, `montalban` muestran lo parecido con el aviso; `xqzw` muestra "No encontramos nada con eso."; `fisica 3` muestra Física I y II como parecidas.
 
+Abreviaturas y búsqueda compuesta (falta probar): `sop`, `dsi`, `pye`, `isw`, `ta`, `am 2` encuentran su materia primera; `est` muestra primero Probabilidad y Estadística. `/buscar?q=SOP 2K1` y `2k1 sistemas operativos` redirigen al curso; `SOP 5K1` dice "Sistemas Operativos no se da en 5K1." con sus cursos; `uix 4k1` muestra 4K1A y 4K1B. En el banner, `sop 2k` lista los 2K de la materia y Enter va al primero.
+
 Para completar al armar la colección: búsqueda (`/api/buscar.json`), reseñas
 (`POST /api/resenas`, votar, reportar), ingreso (`/api/auth/*`), últimas
 experiencias (`/api/finales/ultimas.json`), y el panel de admin (materias,

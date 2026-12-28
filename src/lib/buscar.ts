@@ -3,6 +3,8 @@
  * Primero busca tal cual; si no hay nada, busca lo parecido (letras de más, de menos o cambiadas).
  */
 
+import { siglasDe } from './siglas';
+
 const ROMANOS: Record<string, string> = { i: '1', ii: '2', iii: '3', iv: '4', v: '5' };
 // Palabras que no ayudan a encontrar nada
 const VACIAS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'e', 'en', 'a', 'con', 'para', 'por']);
@@ -39,10 +41,21 @@ export function esSigla(palabras: string[], texto: string): boolean {
   return palabras.length <= 3 && q.length >= 2 && q.length <= 6 && /[a-z]/.test(q) && q === iniciales(texto);
 }
 
-/** Todas las palabras aparecen en el texto (los números, como palabra entera: "1" no encuentra "11"), o es su sigla. */
+/** La búsqueda es una de las abreviaturas de la materia ("SOP", "DSI", "AM 2"). */
+export function esAbreviatura(palabras: string[], texto: string): boolean {
+  return palabras.length > 0 && palabras.length <= 3 && siglasDe(normalizar(texto)).includes(palabras.join(''));
+}
+
+/** Las que coinciden por abreviatura van primero (con "EST", Probabilidad y Estadística antes que Estructuras). */
+export function abreviaturasPrimero<T>(items: T[], texto: (x: T) => string, palabras: string[]): T[] {
+  const si = items.filter((x) => esAbreviatura(palabras, texto(x)));
+  return si.length ? [...si, ...items.filter((x) => !si.includes(x))] : items;
+}
+
+/** Todas las palabras aparecen en el texto (los números, como palabra entera: "1" no encuentra "11"), o es su sigla o abreviatura. */
 export function coincide(palabras: string[], texto: string): boolean {
   if (!palabras.length) return false;
-  if (esSigla(palabras, texto)) return true;
+  if (esSigla(palabras, texto) || esAbreviatura(palabras, texto)) return true;
   const n = normalizar(texto);
   const tokens = n.split(' ');
   return palabras.every((p) => (esNumero(p) ? tokens.includes(p) : n.includes(p)));
@@ -132,4 +145,32 @@ export function cursoCoincide(identificador: string, q: string): boolean {
 /** Un curso escrito con un error (1K1V por 1K1B, 1KB1 por 1K1B). */
 export function cursoParecido(identificador: string, q: string): boolean {
   return distancia(codigoCurso(identificador).split('/')[0], codigoCurso(q).split('/')[0], 1) <= 1;
+}
+
+/**
+ * Búsqueda compuesta: materia y curso juntos ("SOP 2K1", "2k1 sistemas operativos", "AM1 1K1 B").
+ * Devuelve el curso y lo demás, o null si no hay un curso y algo más.
+ * Con `parcial`, el curso puede estar a medio escribir al final ("SOP 2K").
+ */
+export function separarCurso(q: string, parcial = false): { curso: string; resto: string } | null {
+  const t = q.trim().split(/\s+/).filter(Boolean);
+  if (t.length < 2) return null;
+  for (let i = 0; i < t.length; i++) {
+    const ultimo = i === t.length - 1;
+    // "1K1 B": el subgrupo separado del curso
+    const conLetra = i + 1 < t.length && /^[a-z]$/i.test(t[i + 1]) && esCodigoCurso(t[i] + t[i + 1]);
+    const largo = conLetra ? 2 : 1;
+    const codigo = t.slice(i, i + largo).join('');
+    if (!esCodigoCurso(codigo, parcial && ultimo)) continue;
+    const resto = [...t.slice(0, i), ...t.slice(i + largo)].join(' ');
+    if (!resto) return null;
+    return { curso: codigoCurso(codigo), resto };
+  }
+  return null;
+}
+
+/** El curso de la búsqueda compuesta: igual, con su comisión ("1H10/11") o sus subgrupos ("4K1" encuentra 4K1A y 4K1B). */
+export function cursoDeCompuesta(identificador: string, curso: string): boolean {
+  const id = codigoCurso(identificador);
+  return cursoCoincide(identificador, curso) || (/\d$/.test(curso) && /^[a-z](\/|$)/.test(id.slice(curso.length)) && id.startsWith(curso));
 }
