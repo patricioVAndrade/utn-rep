@@ -4,6 +4,8 @@ import { autoresDeResenas } from '../../lib/fichas';
 import Layout from '../../layouts/Layout.astro';
 import Icon from '../../components/Icon.astro';
 import Stars from '../../components/Stars.astro';
+import GrupoLink from '../../components/GrupoLink.astro';
+import { gruposWhatsapp } from '../../lib/grupos-datos';
 import { supabase } from '../../lib/supabase';
 import { anioLabel, nota, tiempoRelativo } from '../../lib/format';
 
@@ -70,6 +72,11 @@ if (materiaIds.length > 0) {
     }
   }
 }
+
+// Grupos de WhatsApp de este año (migración 22)
+const grupos = await gruposWhatsapp();
+const gruposAnio = grupos.cursos.filter((g) => g.anio === nivelNum);
+const hayIntensivos = grupos.intensivos.some((g) => g.anio === nivelNum);
 
 const total = Object.values(porMateria).reduce((acc, a) => acc + a.count, 0);
 const totalCursos = Object.values(porMateria).reduce((acc, a) => acc + a.cursos, 0);
@@ -175,6 +182,15 @@ const autores = await autoresDeResenas(Object.values(ultima).map((u) => u.id));
     </div>
 
     <aside class="side">
+      {gruposAnio.length > 0 && (
+        <section class="panel">
+          <h3>Grupos de WhatsApp</h3>
+          <div class="in">
+            <div class="grupos-lista mini">{gruposAnio.map((g) => <GrupoLink grupo={g} />)}</div>
+            <a href={hayIntensivos ? '/grupos?anio=intensivos' : '/grupos'}>{hayIntensivos ? 'Ver los de intensivos' : 'Ver los de todos los años'}</a>
+          </div>
+        </section>
+      )}
       {faltan.length > 0 && (
         <section class="panel">
           <h3>Le faltan reseñas</h3>

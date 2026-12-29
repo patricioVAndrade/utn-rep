@@ -715,6 +715,14 @@ html[data-theme="dark"] .foro .tabs a[aria-current] { color: var(--ink); }
   .panel.pedir .in { display: grid; gap: 10px; }
   .panel.pedir .btn { justify-self: start; }
   .foro .grupo-cel { display: none; }
+  .grupos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .grupos-lista.mini { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); }
+  .foro .grupo-link { display: flex; align-items: center; gap: 6px; padding: 8px; border: 1px solid var(--line); background: var(--box); color: var(--ink); white-space: nowrap; }
+  .foro .grupo-link:hover { background: var(--row-hover); text-decoration: none; }
+  .foro .grupo-link.hidden { display: none; }
+  .grupo-link svg { width: 15px; height: 15px; flex: none; color: #1f9d4b; }
+  .grupos-lista.mini .grupo-link { padding: 6px 5px; gap: 4px; }
+  .grupos-materia { margin: 4px 0 6px; font: bold 13px var(--f-title); }
   @container (max-width: 820px) { .foro .grupo-cel { display: inline-flex; } .grupo-lat { display: none; } }
   .imp-crear { display: flex; gap: 6px; align-items: center; padding: 2px 4px; color: var(--muted); }
 .imp-sec { border: 1px solid var(--line); background: var(--row-a); }

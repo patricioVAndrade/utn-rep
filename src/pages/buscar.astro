@@ -1,7 +1,10 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Stars from '../components/Stars.astro';
+import Icon from '../components/Icon.astro';
 import CursoChips from '../components/CursoChips.astro';
+import GrupoLink from '../components/GrupoLink.astro';
+import { gruposWhatsapp } from '../lib/grupos-datos';
 import { supabase } from '../lib/supabase';
 import { compararCursos, mesaTexto, nota } from '../lib/format';
 import { coincide as coincideTexto, cursoCoincide, cursoParecido, esCodigoCurso, losParecidos, palabrasDe } from '../lib/buscar';
@@ -93,6 +96,10 @@ if (palabras.length > 0) {
   }
 }
 
+// "4K1" también encuentra su grupo de WhatsApp; "grupo" o "whatsapp" llevan a la lista
+const pideGrupos = palabras.some((p) => ['grupo', 'grupos', 'whatsapp', 'wpp', 'wsp'].includes(p));
+const gruposWa = esCurso ? (await gruposWhatsapp()).cursos.filter((g) => cursoCoincide(g.nombre, q)) : [];
+
 const total = materias.length + cursos.length + profes.length + finales.length;
 const MAX = 3;
 const grupos = [
@@ -138,9 +145,17 @@ if (q && total === 0) {
       <div class="topic">
         <div>
           <h1>{q ? `Resultados para "${q}"` : 'Buscar'}</h1>
-          <p>{!q ? 'Escribí el nombre de una materia, un curso como 2K3 o el apellido de un profe.' : total && parecidos ? `No encontramos "${q}" tal cual. Esto es lo más parecido.` : total ? `${total} resultado${total !== 1 ? 's' : ''}. Tocá un grupo para ver solo eso.` : 'No encontramos nada con eso.'}</p>
+          <p>{!q ? 'Escribí el nombre de una materia, un curso como 2K3 o el apellido de un profe.' : total && parecidos ? `No encontramos "${q}" tal cual. Esto es lo más parecido.` : total ? `${total} resultado${total !== 1 ? 's' : ''}.${grupos.length > 1 ? ' Tocá una categoría para ver solo eso.' : ''}` : pideGrupos || gruposWa.length ? '' : 'No encontramos nada con eso.'}</p>
         </div>
       </div>
+
+      {pideGrupos && <a class="btn wa" style="justify-self:start" href="/grupos"><Icon name="whatsapp" /> Grupos de WhatsApp de cada curso</a>}
+      {gruposWa.length > 0 && (
+        <section class="panel">
+          <h2>Grupo de WhatsApp</h2>
+          <div class="in"><div class="grupos-lista">{gruposWa.map((g) => <GrupoLink grupo={g} conTurno />)}</div></div>
+        </section>
+      )}
 
       {grupos.length > 1 && (
         <div class="filters">
@@ -204,7 +219,7 @@ if (q && total === 0) {
         </div>
       )}
 
-      {q && total === 0 && (
+      {q && total === 0 && !pideGrupos && !gruposWa.length && (
         <div class="empty">
           <b>No encontramos "{q}".</b>
           <span>Probá con el nombre de la materia, un código como 2K3 o el apellido de un profe.</span>
