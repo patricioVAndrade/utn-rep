@@ -29,7 +29,7 @@ const TURNOS = ['MAÑANA', 'TARDE', 'NOCHE'];
 const cursoIds = {};
 for (const n of [1, 2, 3, 4, 5]) {
   for (let k = 1; k <= 10; k++) {
-    const ident = `${n}K${k}`; const c = { id: cid++, identificador: ident, anio_carrera: n, turno: TURNOS[(k - 1) % 3] }; cursos.push(c); cursoIds[ident] = c.id;
+    const ident = `${n}K${k}`; const c = { id: cid++, identificador: ident, anio_carrera: n, turno: TURNOS[(k - 1) % 3] }; if (k % 3 !== 0) c.grupo_whatsapp = `https://chat.whatsapp.com/Demo${ident}Grupo0000`; cursos.push(c); cursoIds[ident] = c.id;
   }
   MAT[n].forEach((nombre, i) => {
     const elec = ['Blockchain', 'Desarrollo de Aplicaciones con Objetos', 'Gestión de la Mejora de Procesos', 'Green Software', 'DevOps'].includes(nombre);
@@ -50,6 +50,11 @@ for (const n of [1, 2, 3, 4, 5]) {
       }
     }
   });
+}
+// Un curso intensivo (H) en dos materias, con un grupo de WhatsApp en cada una
+{
+  const c = { id: cid++, identificador: '1H10/10', anio_carrera: 1, turno: 'TARDE' }; cursos.push(c);
+  materias.filter((m) => m.nivel === 1).slice(0, 2).forEach((m, i) => dictados.push({ id: did++, curso_id: c.id, materia_id: m.id, periodo_dictado: 'PRIMER_CUATRIMESTRE', es_contracuatrimestral: false, es_intensivo: true, grupo_whatsapp: i ? null : 'https://chat.whatsapp.com/DemoIntensivo000000', created_at: '2026-02-20T10:00:00Z', updated_at: '2026-03-02T10:00:00Z' }));
 }
 for (let i = 0; i < 14; i++) {
   const m = pick(materias);

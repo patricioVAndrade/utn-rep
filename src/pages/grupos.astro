@@ -1,0 +1,112 @@
+---
+// Todos los grupos de WhatsApp, por año (Pato, 29/12)
+import Layout from '../layouts/Layout.astro';
+import GrupoLink from '../components/GrupoLink.astro';
+import { gruposWhatsapp } from '../lib/grupos-datos';
+import { anioLabel } from '../lib/format';
+
+const { cursos, intensivos } = await gruposWhatsapp();
+const anios = [1, 2, 3, 4, 5].map((n) => ({ n, grupos: cursos.filter((c) => c.anio === n) })).filter((a) => a.grupos.length > 0);
+const materias = [...new Set(intensivos.map((g) => g.materia))].map((m) => ({ m, grupos: intensivos.filter((g) => g.materia === m) }));
+const hay = cursos.length + intensivos.length > 0;
+const pedido = Astro.url.searchParams.get('anio') || '';
+const elegido = pedido === 'intensivos' ? (intensivos.length ? pedido : '') : anios.some((a) => String(a.n) === pedido) ? pedido : '';
+const oculto = (v: string) => !!elegido && elegido !== v;
+---
+
+<Layout
+  title="Grupos de WhatsApp de Sistemas por curso - UTN FRC"
+  description="Los grupos de WhatsApp de cada curso de Ingeniería en Sistemas de la UTN FRC (Córdoba), de 1.º a 5.º año: 1K1, 2K1, 3K1, 4K1, 5K1 y los intensivos."
+  tab="materias"
+  crumbs={[{ label: 'Materias', href: '/' }, { label: 'Grupos de WhatsApp' }]}
+>
+  <div class="layout single">
+    <div class="main">
+      <div class="topic">
+        <div>
+          <h1>Grupos de WhatsApp</h1>
+          <p>{hay ? 'Tocá tu curso para pedir entrar. Un administrador del grupo te tiene que aceptar.' : 'Todavía no hay grupos cargados.'}</p>
+        </div>
+      </div>
+
+      {hay && (
+        <>
+          <div class="filters">
+            <div class="seg" role="group" aria-label="Año">
+              <button type="button" data-ver="" aria-pressed={!elegido ? 'true' : 'false'}>Todos</button>
+              {anios.map((a) => <button type="button" data-ver={a.n} aria-pressed={elegido === String(a.n) ? 'true' : 'false'}>{a.n}.º</button>)}
+              {intensivos.length > 0 && <button type="button" data-ver="intensivos" aria-pressed={elegido === 'intensivos' ? 'true' : 'false'}>Intensivos</button>}
+            </div>
+            <label class="sr" for="g-buscar">Buscar curso o materia</label>
+            <input id="g-buscar" class="ainput" type="search" placeholder="Buscar curso, ej: 4K1" autocomplete="off" />
+          </div>
+
+          {anios.map((a) => (
+            <section class:list={['panel', { hidden: oculto(String(a.n)) }]} data-seccion={a.n}>
+              <h2>{anioLabel(a.n)}</h2>
+              <div class="in"><div class="grupos-lista">{a.grupos.map((g) => <GrupoLink grupo={g} conTurno />)}</div></div>
+            </section>
+          ))}
+          {intensivos.length > 0 && (
+            <section class:list={['panel', { hidden: oculto('intensivos') }]} data-seccion="intensivos">
+              <h2>Intensivos</h2>
+              <div class="in">
+                {materias.map(({ m, grupos }) => (
+                  <div data-bloque>
+                    <h3 class="grupos-materia">{m}</h3>
+                    <div class="grupos-lista">{grupos.map((g) => <GrupoLink grupo={g} />)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          <div class="empty hidden" id="g-nada" role="status"><span>No hay un grupo cargado con eso.</span></div>
+        </>
+      )}
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { codigoCurso, coincide, cursoCoincide, esCodigoCurso, palabrasDe } from '../lib/buscar';
+
+  const botones = [...document.querySelectorAll<HTMLButtonElement>('[data-ver]')];
+  const secciones = [...document.querySelectorAll<HTMLElement>('[data-seccion]')];
+  const todos = [...document.querySelectorAll<HTMLElement>('[data-grupo-busca]')];
+  const buscar = document.getElementById('g-buscar') as HTMLInputElement | null;
+  let ver = botones.find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.ver || '';
+
+  function filtrar() {
+    const q = (buscar?.value || '').trim();
+    const palabras = palabrasDe(q);
+    // "4k1" muestra solo ese; mientras no esté completo ("4k"), los que empiezan así
+    const exacto = esCodigoCurso(q) && todos.some((g) => cursoCoincide((g.dataset.grupoBusca || '').split(' ')[0], q));
+    let total = 0;
+    secciones.forEach((s) => {
+      let n = 0;
+      const toca = !ver || s.dataset.seccion === ver;
+      s.querySelectorAll<HTMLElement>('[data-grupo-busca]').forEach((g) => {
+        const texto = g.dataset.grupoBusca || '';
+        const curso = codigoCurso(texto.split(' ')[0]);
+        const va = toca && (!q || (/^\d/.test(q) ? (exacto ? cursoCoincide(curso, q) : curso.startsWith(codigoCurso(q))) : coincide(palabras, texto)));
+        g.classList.toggle('hidden', !va);
+        if (va) n++;
+      });
+      s.querySelectorAll<HTMLElement>('[data-bloque]').forEach((b) => b.classList.toggle('hidden', !b.querySelector('[data-grupo-busca]:not(.hidden)')));
+      s.classList.toggle('hidden', n === 0);
+      total += n;
+    });
+    document.getElementById('g-nada')?.classList.toggle('hidden', total > 0);
+  }
+
+  botones.forEach((b) => b.addEventListener('click', () => {
+    ver = b.dataset.ver || '';
+    botones.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    const u = new URL(location.href);
+    if (ver) u.searchParams.set('anio', ver); else u.searchParams.delete('anio');
+    history.replaceState(null, '', u);
+    filtrar();
+  }));
+  buscar?.addEventListener('input', filtrar);
+  if (buscar?.value) filtrar();
+</script>

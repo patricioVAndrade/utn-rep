@@ -29,6 +29,7 @@ export const GET: APIRoute = async () => {
     { loc: '/', lastmod: ultimaSitio },
     { loc: '/que-curso-elegir', lastmod: ultimaSitio },
     { loc: '/recientes', lastmod: ultimaSitio },
+    { loc: '/grupos' },
     { loc: '/finales' },
     { loc: '/sobre' },
     { loc: '/terminos' },

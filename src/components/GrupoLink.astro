@@ -1,0 +1,13 @@
+---
+/** Un grupo de WhatsApp en una lista: el curso con el logo, abre la invitación. */
+import Icon from './Icon.astro';
+import { turnoLabel } from '../lib/format';
+import type { Grupo } from '../lib/grupos-datos';
+
+interface Props { grupo: Grupo; conTurno?: boolean }
+const { grupo, conTurno = false } = Astro.props;
+---
+<a class="grupo-link" href={grupo.url} target="_blank" rel="noopener nofollow" aria-label={`Grupo de WhatsApp del ${grupo.nombre}${grupo.materia ? ` de ${grupo.materia}` : ''}`}
+  data-grupo-busca={`${grupo.nombre} ${grupo.materia || ''}`}>
+  <Icon name="whatsapp" /><b>{grupo.nombre}</b>{conTurno && grupo.turno && <span class="sub">{turnoLabel(grupo.turno)}</span>}
+</a>

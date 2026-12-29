@@ -13,6 +13,7 @@ import { supabase, createSupabaseServerClient } from '../../lib/supabase';
 import { supabaseAdmin } from '../../lib/supabase-admin';
 import { isAdmin } from '../../lib/admin';
 import { autoresDeResenas } from '../../lib/fichas';
+import { cursoGeneral } from '../../lib/grupos';
 import { anioLabel, compararCursos, nota, tiempoRelativo } from '../../lib/format';
 
 const user = Astro.locals.user;
@@ -136,6 +137,15 @@ const { data: horariosRaw } = await supabase.from('horarios').select('cuatri, di
 const horario = sinRecreos(bloquesDeBase(horariosRaw || []));
 const hayCuatris = new Set(horario.map((h) => h.cuatri)).size > 1;
 
+// Grupo de WhatsApp del curso (migración 22; sin la columna no se muestra). Un subgrupo (4K1A) usa el del 4K1 si no tiene uno propio.
+const idents = [curso?.identificador, cursoGeneral(curso?.identificador)].filter(Boolean) as string[];
+const { data: gruposRaw } = await supabase.from('cursos').select('identificador, grupo_whatsapp').in('identificador', idents);
+const { data: propio } = await supabase.from('dictados').select('grupo_whatsapp').eq('id', id).maybeSingle();
+// El de la materia en este curso (los intensivos tienen uno por materia) le gana al general
+const grupo = (propio as any)?.grupo_whatsapp
+  ? { identificador: curso?.identificador, grupo_whatsapp: (propio as any).grupo_whatsapp }
+  : idents.map((i) => (gruposRaw || []).find((g: any) => g.identificador === i)).find((g: any) => g?.grupo_whatsapp) as any;
+
 // Otros cursos de la misma materia, con su nota
 const { data: otrosRaw } = await supabase
   .from('dictados')
@@ -223,6 +233,9 @@ if (totalResenas > 0) {
         </div>
       </div>
 
+      {/* En el celular la barra lateral queda debajo de las reseñas: ahí el grupo va arriba */}
+      {grupo && <a class="btn wa grupo-cel" href={grupo.grupo_whatsapp} target="_blank" rel="noopener nofollow"><Icon name="whatsapp" /> Grupo de WhatsApp del {grupo.identificador}</a>}
+
       {totalResenas > 0 && (
         <div class="summary">
           <div>
@@ -296,6 +309,14 @@ if (totalResenas > 0) {
     </div>
 
     <aside class="side" aria-label="Datos del curso">
+      {grupo && (
+        <section class="panel grupo-lat">
+          <h3>Grupo de WhatsApp del {grupo.identificador}</h3>
+          <div class="in">
+            <a class="btn wa" href={grupo.grupo_whatsapp} target="_blank" rel="noopener nofollow"><Icon name="whatsapp" /> Entrar al grupo</a>
+          </div>
+        </section>
+      )}
       {totalResenas < POCAS_RESENAS && (
         <section class="panel pedir">
           <h3>{totalResenas ? 'Este curso tiene pocas reseñas' : 'Este curso no tiene reseñas'}</h3>

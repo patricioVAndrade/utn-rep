@@ -127,7 +127,13 @@ const autor = (r: { es_anonima: boolean; nombre_usuario: string | null }) => (r.
 // Fichas de quienes aparecen en "Última reseña" y en la destacada
 const autores = await autoresDeResenas([...Object.values(ultima).map((r) => r.id), ...(destacada ? [destacada.id] : [])]);
 // "Hay X estudiantes en línea" (migración 10): siempre (gris con 0)
-const [nLinea, visitas] = await Promise.all([enLinea(), visitasSemana()]);
+// Sin la migración 22, o sin grupos cargados, el panel no aparece
+const [nLinea, visitas, { data: unGrupo }] = await Promise.all([
+  enLinea(),
+  visitasSemana(),
+  supabase.from('cursos').select('id').not('grupo_whatsapp', 'is', null).limit(1),
+]);
+const hayGrupos = !!unGrupo?.length;
 const textoLinea = textoEnLinea(nLinea);
 const fmt = (n: number | null | undefined) => (n || 0).toLocaleString('es-AR');
 ---
@@ -255,6 +261,15 @@ const fmt = (n: number | null | undefined) => (n || 0).toLocaleString('es-AR');
           <a class="btn primary big" href="/nueva-resena"><Icon name="pen" /> Escribir una reseña</a>
         </div>
       </section>
+
+      {hayGrupos && (
+        <section class="panel">
+          <h3>¿Buscás el grupo de tu curso?</h3>
+          <div class="in">
+            <a class="btn wa big" href="/grupos"><Icon name="whatsapp" /> Grupos de WhatsApp</a>
+          </div>
+        </section>
+      )}
 
       <section class="panel">
         <h3>¿Qué curso elegir?</h3>
