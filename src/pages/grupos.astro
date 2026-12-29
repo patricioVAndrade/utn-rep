@@ -38,7 +38,7 @@ const oculto = (v: string) => !!elegido && elegido !== v;
               {intensivos.length > 0 && <button type="button" data-ver="intensivos" aria-pressed={elegido === 'intensivos' ? 'true' : 'false'}>Intensivos</button>}
             </div>
             <label class="sr" for="g-buscar">Buscar curso o materia</label>
-            <input id="g-buscar" class="ainput" type="search" placeholder="Buscar curso (4K1)" autocomplete="off" />
+            <input id="g-buscar" class="ainput" type="search" placeholder="Buscar curso, ej: 4K1" autocomplete="off" />
           </div>
 
           {anios.map((a) => (
