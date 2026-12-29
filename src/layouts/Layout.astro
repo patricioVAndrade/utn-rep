@@ -304,7 +304,7 @@ const mia = (href: string) => (ruta === href ? 'page' : undefined);
 
 <script>
   // ========== BUSCADOR DEL BANNER ==========
-  import { codigoCurso, coincide, esCodigoCurso, losParecidos, palabrasDe } from '../lib/buscar';
+  import { abreviaturasPrimero, codigoCurso, coincide, cursoDeCompuesta, esAbreviatura, esCodigoCurso, losParecidos, palabrasDe, separarCurso } from '../lib/buscar';
   // Los datos se piden una sola vez, la primera vez que se usa el buscador.
   type Materia = { id: number; nombre: string; nivel: number };
   type Curso = { id: number; materiaId: number; curso: string; turno: string | null };
@@ -378,7 +378,43 @@ const mia = (href: string) => (ruta === href ? 'page' : undefined);
       const tal = xs.filter((x) => coincide(palabras, texto(x)));
       return tal.length ? tal : losParecidos(xs, texto, palabras);
     };
-    const materias = buscarEn(datos.materias, (m) => m.nombre).slice(0, 6);
+    let n = 0;
+    const item = (href: string, izq: string, der: string) =>
+      `<a id="sr-${n++}" role="option" href="${href}"><span>${izq}</span><span>${der}</span></a>`;
+    const filaCurso = (c: Curso) => item(`/dictado/${c.id}`, `<b>${esc(c.curso)}</b> ${esc(nombreMateria.get(c.materiaId) || '')}`, esc(turnoCorto[c.turno || ''] || c.turno || ''));
+
+    // Búsqueda compuesta ("SOP 2K1"): la materia en ese curso, marcada para ir directo con Enter
+    const comp = separarCurso(input.value, true);
+    if (comp) {
+      const pm = palabrasDe(comp.resto);
+      let ms = datos.materias.filter((m) => coincide(pm, m.nombre));
+      if (!ms.length) ms = losParecidos(datos.materias, (m) => m.nombre, pm);
+      const porAbreviatura = ms.filter((m) => esAbreviatura(pm, m.nombre));
+      if (porAbreviatura.length) ms = porAbreviatura;
+      if (ms.length) {
+        const ids = new Set(ms.map((m) => m.id));
+        const deMateria = datos.cursos.filter((c) => ids.has(c.materiaId));
+        // Con el curso completo, ese (y sus subgrupos); a medio escribir, los que empiezan así
+        const exactos = deMateria.filter((c) => cursoDeCompuesta(c.curso, comp.curso));
+        const enCurso = (exactos.length ? exactos : deMateria.filter((c) => codigoCurso(c.curso).startsWith(comp.curso))).slice(0, 8);
+        if (enCurso.length) {
+          box.innerHTML = '<h4>Cursos</h4>' + enCurso.map(filaCurso).join('');
+        } else if (esCodigoCurso(comp.curso)) {
+          const nombre = ms.length === 1 ? ms[0].nombre : 'Esa materia';
+          box.innerHTML = `<div class="none">${esc(nombre)} no se da en ${esc(comp.curso.toUpperCase())}.</div><h4>Materias</h4>`
+            + ms.slice(0, 6).map((m) => item(`/materia/${m.id}`, esc(m.nombre), `${m.nivel}.º año`)).join('');
+        }
+        if (enCurso.length || esCodigoCurso(comp.curso)) {
+          box.classList.remove('hidden');
+          input.setAttribute('aria-expanded', 'true');
+          if (enCurso.length) marcar(0);
+          else sel = -1;
+          return;
+        }
+      }
+    }
+
+    const materias = abreviaturasPrimero(buscarEn(datos.materias, (m) => m.nombre), (m) => m.nombre, palabras).slice(0, 6);
     const qCurso = codigoCurso(input.value);
     const cursos = esCodigoCurso(qCurso, true)
       ? datos.cursos.filter((c) => codigoCurso(c.curso).startsWith(qCurso)).slice(0, 8)
@@ -386,14 +422,11 @@ const mia = (href: string) => (ruta === href ? 'page' : undefined);
     const profes = buscarEn(datos.profesores, (p) => p.nombre).slice(0, 6);
 
     let html = '';
-    let n = 0;
-    const item = (href: string, izq: string, der: string) =>
-      `<a id="sr-${n++}" role="option" href="${href}"><span>${izq}</span><span>${der}</span></a>`;
     if (materias.length) {
       html += '<h4>Materias</h4>' + materias.map((m) => item(`/materia/${m.id}`, resaltar(m.nombre, q), `${m.nivel}.º año`)).join('');
     }
     if (cursos.length) {
-      html += '<h4>Cursos</h4>' + cursos.map((c) => item(`/dictado/${c.id}`, `<b>${esc(c.curso)}</b> ${esc(nombreMateria.get(c.materiaId) || '')}`, esc(turnoCorto[c.turno || ''] || c.turno || ''))).join('');
+      html += '<h4>Cursos</h4>' + cursos.map(filaCurso).join('');
     }
     if (profes.length) {
       html += '<h4>Profesores</h4>' + profes.map((p) => item(`/profesor/${p.id}`, resaltar(p.nombre, q), esc(p.materias.slice(0, 2).join(', ') + (p.materias.length > 2 ? '…' : '')))).join('');

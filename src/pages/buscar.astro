@@ -7,7 +7,7 @@ import GrupoLink from '../components/GrupoLink.astro';
 import { gruposWhatsapp } from '../lib/grupos-datos';
 import { supabase } from '../lib/supabase';
 import { compararCursos, mesaTexto, nota } from '../lib/format';
-import { coincide as coincideTexto, cursoCoincide, cursoParecido, esCodigoCurso, losParecidos, palabrasDe } from '../lib/buscar';
+import { abreviaturasPrimero, coincide as coincideTexto, esAbreviatura, cursoCoincide, cursoDeCompuesta, cursoParecido, esCodigoCurso, losParecidos, palabrasDe, separarCurso } from '../lib/buscar';
 
 const q = (Astro.url.searchParams.get('q') || '').trim().slice(0, 80);
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -16,6 +16,8 @@ const coincide = (texto: string) => coincideTexto(palabras, texto);
 const esCurso = esCodigoCurso(q);
 // Sin nada tal cual, se muestra lo parecido
 let parecidos = false;
+// Búsqueda compuesta ("SOP 2K1"): si la materia no se da en ese curso, se avisa y se muestran sus cursos
+let noSeDa = '';
 
 const one = (x: any) => (Array.isArray(x) ? x[0] || null : x || null);
 
@@ -39,11 +41,17 @@ if (palabras.length > 0) {
 
   const st = new Map((stats || []).map((s: any) => [s.dictado_id, s]));
   const nombreMateria = new Map((mats || []).map((m: any) => [m.id, m]));
-
-  const armar = (aproximado: boolean) => {
-  const filtrar = <T,>(xs: T[], texto: (x: T) => string) => (aproximado ? losParecidos(xs, texto, palabras) : xs.filter((x) => coincide(texto(x))));
-  // Materias
-  materias = filtrar(mats || [], (m: any) => m.nombre).map((m: any) => {
+  const filaCurso = (d: any) => ({
+    id: d.id,
+    ident: d.curso.identificador,
+    turno: d.curso.turno,
+    materia: d.materia,
+    profes: (d.dictado_profesores || []).map((dp: any) => one(dp.profesores)?.nombre_completo).filter(Boolean),
+    promedio: st.get(d.id)?.cantidad ? st.get(d.id).promedio : null,
+    count: st.get(d.id)?.cantidad || 0,
+  });
+  const conCurso = (dics || []).map((d: any) => ({ ...d, curso: one(d.cursos), materia: nombreMateria.get(d.materia_id) })).filter((d: any) => d.curso);
+  const resumenMateria = (m: any) => {
     const ds = (dics || []).filter((d: any) => d.materia_id === m.id);
     let count = 0;
     let suma = 0;
@@ -52,22 +60,41 @@ if (palabras.length > 0) {
       if (s?.cantidad) { count += s.cantidad; suma += s.promedio * s.cantidad; }
     });
     return { ...m, cursos: ds.length, count, promedio: count ? suma / count : null };
-  });
+  };
+
+  // Búsqueda compuesta: la materia en ese curso
+  const comp = separarCurso(q);
+  if (comp) {
+    const pm = palabrasDe(comp.resto);
+    let ms = (mats || []).filter((m: any) => coincideTexto(pm, m.nombre));
+    if (!ms.length) ms = losParecidos(mats || [], (m: any) => m.nombre, pm);
+    // Con una abreviatura ("SOP"), solo esa materia
+    const porAbreviatura = ms.filter((m: any) => esAbreviatura(pm, m.nombre));
+    if (porAbreviatura.length) ms = porAbreviatura;
+    if (ms.length) {
+      const ids = new Set(ms.map((m: any) => m.id));
+      const enCurso = conCurso.filter((d: any) => ids.has(d.materia_id) && cursoDeCompuesta(d.curso.identificador, comp.curso));
+      if (enCurso.length === 1) return Astro.redirect(`/dictado/${enCurso[0].id}`);
+      materias = ms.map(resumenMateria);
+      if (enCurso.length) {
+        cursos = enCurso.map(filaCurso).sort((a: any, b: any) => compararCursos(a.ident, b.ident));
+      } else {
+        noSeDa = `${ms.length === 1 ? ms[0].nombre : 'Esa materia'} no se da en ${comp.curso.toUpperCase()}.`;
+        cursos = conCurso.filter((d: any) => ids.has(d.materia_id)).map(filaCurso).sort((a: any, b: any) => compararCursos(a.ident, b.ident));
+      }
+    }
+  }
+
+  const armar = (aproximado: boolean) => {
+  const filtrar = <T,>(xs: T[], texto: (x: T) => string) => (aproximado ? losParecidos(xs, texto, palabras) : xs.filter((x) => coincide(texto(x))));
+  // Materias
+  materias = abreviaturasPrimero(filtrar(mats || [], (m: any) => m.nombre), (m: any) => m.nombre, palabras).map(resumenMateria);
   const idsMaterias = new Set(materias.map((m) => m.id));
 
   // Cursos: por código (2K3) o de las materias encontradas
-  cursos = (dics || [])
-    .map((d: any) => ({ ...d, curso: one(d.cursos), materia: nombreMateria.get(d.materia_id) }))
-    .filter((d: any) => d.curso && (esCurso ? (aproximado ? cursoParecido : cursoCoincide)(d.curso.identificador, q) : idsMaterias.has(d.materia_id)))
-    .map((d: any) => ({
-      id: d.id,
-      ident: d.curso.identificador,
-      turno: d.curso.turno,
-      materia: d.materia,
-      profes: (d.dictado_profesores || []).map((dp: any) => one(dp.profesores)?.nombre_completo).filter(Boolean),
-      promedio: st.get(d.id)?.cantidad ? st.get(d.id).promedio : null,
-      count: st.get(d.id)?.cantidad || 0,
-    }))
+  cursos = conCurso
+    .filter((d: any) => (esCurso ? (aproximado ? cursoParecido : cursoCoincide)(d.curso.identificador, q) : idsMaterias.has(d.materia_id)))
+    .map(filaCurso)
     .sort((a: any, b: any) => (b.promedio ?? -1) - (a.promedio ?? -1) || compararCursos(a.ident, b.ident));
 
   // Profesores
@@ -89,7 +116,7 @@ if (palabras.length > 0) {
     .map((f: any) => ({ ...f, materia: one(f.materias) }))
     .filter((f: any) => f.materia && (idsMaterias.has(f.materia.id) || (!aproximado && coincide(f.comentario || ''))));
   };
-  armar(false);
+  if (!materias.length) armar(false);
   if (!materias.length && !cursos.length && !profes.length && !finales.length) {
     armar(true);
     parecidos = materias.length + cursos.length + profes.length + finales.length > 0;
@@ -145,7 +172,7 @@ if (q && total === 0) {
       <div class="topic">
         <div>
           <h1>{q ? `Resultados para "${q}"` : 'Buscar'}</h1>
-          <p>{!q ? 'Escribí el nombre de una materia, un curso como 2K3 o el apellido de un profe.' : total && parecidos ? `No encontramos "${q}" tal cual. Esto es lo más parecido.` : total ? `${total} resultado${total !== 1 ? 's' : ''}.${grupos.length > 1 ? ' Tocá una categoría para ver solo eso.' : ''}` : pideGrupos || gruposWa.length ? '' : 'No encontramos nada con eso.'}</p>
+          <p>{!q ? 'Escribí el nombre de una materia, un curso como 2K3 o el apellido de un profe.' : noSeDa ? `${noSeDa} Estos son sus cursos.` : total && parecidos ? `No encontramos "${q}" tal cual. Esto es lo más parecido.` : total ? `${total} resultado${total !== 1 ? 's' : ''}.${grupos.length > 1 ? ' Tocá una categoría para ver solo eso.' : ''}` : pideGrupos || gruposWa.length ? '' : 'No encontramos nada con eso.'}</p>
         </div>
       </div>
 
