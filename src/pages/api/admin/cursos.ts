@@ -103,41 +103,48 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     return json({ success: true, data }, 201);
   }
 
-  // { grupos: [{ id, url }] }: url vacía saca el grupo. Si hay algo mal no guarda ninguno.
+  // { grupos: [{ id, url }], intensivos: [{ dictado_id, url }] }: url vacía saca el grupo. Si hay algo mal no guarda ninguno.
   if (action === 'set_grupos') {
-    const pedidos = Array.isArray(body.grupos) ? body.grupos : [];
+    const pedidos = [
+      ...(Array.isArray(body.grupos) ? body.grupos : []).map((g: any) => ({ tabla: 'cursos' as const, id: Number(g?.id), url: g?.url })),
+      ...(Array.isArray(body.intensivos) ? body.intensivos : []).map((g: any) => ({ tabla: 'dictados' as const, id: Number(g?.dictado_id), url: g?.url })),
+    ];
     if (!pedidos.length || pedidos.length > 300) return json({ error: 'No hay grupos para guardar.' }, 400);
 
-    const { data: cursos, error: errorCursos } = await supabaseAdmin.from('cursos').select('id, identificador, grupo_whatsapp').range(0, 9999);
-    if (errorCursos) {
-      console.error('Error leyendo grupos:', errorCursos);
+    const [{ data: cursos, error: errorCursos }, { data: dictados, error: errorDictados }] = await Promise.all([
+      supabaseAdmin.from('cursos').select('id, identificador, grupo_whatsapp').range(0, 9999),
+      supabaseAdmin.from('dictados').select('id, curso_id, grupo_whatsapp').range(0, 19999),
+    ]);
+    if (errorCursos || errorDictados) {
+      console.error('Error leyendo grupos:', errorCursos || errorDictados);
       return json({ error: 'No se pudieron leer los grupos. ¿Corriste la migración 22?' }, 500);
     }
     const nombre = new Map((cursos || []).map((c: any) => [c.id, c.identificador as string]));
+    const cursoDe = new Map((dictados || []).map((d: any) => [d.id, nombre.get(d.curso_id)]));
     const quedan = new Map((cursos || []).map((c: any) => [c.id, c.grupo_whatsapp as string | null]));
-    const cambios = new Map<number, string | null>();
-    for (const g of pedidos) {
-      const id = Number(g?.id);
-      if (!nombre.has(id)) return json({ error: 'Uno de los cursos no existe.' }, 400);
-      const texto = String(g?.url ?? '').trim();
+    const cambios: { tabla: 'cursos' | 'dictados'; id: number; ident: string; url: string | null }[] = [];
+    for (const { tabla, id, url: crudo } of pedidos) {
+      const ident = tabla === 'cursos' ? nombre.get(id) : cursoDe.get(id);
+      if (!ident) return json({ error: 'Uno de los cursos no existe.' }, 400);
+      const texto = String(crudo ?? '').trim();
       const url = texto ? limpiarGrupo(texto) : null;
-      if (texto && !url) return json({ error: `El link del ${nombre.get(id)} no es de un grupo de WhatsApp.` }, 400);
-      cambios.set(id, url);
-      quedan.set(id, url);
+      if (texto && !url) return json({ error: `El link del ${ident} no es de un grupo de WhatsApp.` }, 400);
+      cambios.push({ tabla, id, ident, url });
+      if (tabla === 'cursos') quedan.set(id, url);
     }
-    // El mismo link en dos cursos es casi siempre un error al copiar
-    for (const [id, url] of cambios) {
-      const otro = url && [...quedan].find(([o, u]) => o !== id && u === url);
-      if (otro) return json({ error: `El ${nombre.get(id)} y el ${nombre.get(otro[0])} tienen el mismo link.` }, 400);
+    // El mismo link en dos cursos es casi siempre un error al copiar (en los intensivos no: 1H22/22 y 1H22/31 comparten el del 1H22)
+    for (const c of cambios) {
+      const otro = c.tabla === 'cursos' && c.url && [...quedan].find(([id, u]) => id !== c.id && u === c.url);
+      if (otro) return json({ error: `El ${c.ident} y el ${nombre.get(otro[0])} tienen el mismo link.` }, 400);
     }
-    for (const [id, url] of cambios) {
-      const { error } = await supabaseAdmin.from('cursos').update({ grupo_whatsapp: url }).eq('id', id);
+    for (const c of cambios) {
+      const { error } = await supabaseAdmin.from(c.tabla).update({ grupo_whatsapp: c.url }).eq('id', c.id);
       if (error) {
         console.error('Error guardando grupo:', error);
-        return json({ error: `No se pudo guardar el grupo del ${nombre.get(id)}.` }, 500);
+        return json({ error: `No se pudo guardar el grupo del ${c.ident}.` }, 500);
       }
     }
-    return json({ success: true, guardados: cambios.size });
+    return json({ success: true, guardados: cambios.length });
   }
 
   return json({ error: 'Acción no válida.' }, 400);

@@ -138,7 +138,8 @@ WITH pruebas(migracion, prueba, esperado, resultado) AS (VALUES
   ('21 nombres', 'controla el nombre nuevo', '1', pg_temp.trig(ARRAY['trg_perfiles_controlar_nombre'])),
   ('21 nombres', 'el autor del final lo pone la base', '1', pg_temp.trig(ARRAY['trg_finales_nombre_autor'])),
   ('21 nombres', 'el público NO prueba nombres', 'false', pg_temp.ejecuta('authenticated', 'nombre_aceptable(text)')),
-  ('22 grupos', 'link del grupo en cursos', 'está', pg_temp.col('cursos', 'grupo_whatsapp'))
+  ('22 grupos', 'link del grupo en cursos', 'está', pg_temp.col('cursos', 'grupo_whatsapp')),
+  ('22 grupos', 'link del grupo en intensivos', 'está', pg_temp.col('dictados', 'grupo_whatsapp'))
 )
 SELECT migracion, prueba, esperado, COALESCE(resultado, 'falta') AS resultado, COALESCE(resultado, 'falta') = esperado AS ok
 FROM pruebas

@@ -8,15 +8,28 @@ import { tokenCsrf } from '../../lib/admin-csrf';
 import { compararCursos } from '../../lib/format';
 import { cursoGeneral } from '../../lib/grupos';
 
-// Grupo de WhatsApp general de cada curso (migración 22)
+// Grupo de WhatsApp de cada curso (migración 22). Los intensivos (H) tienen uno por materia.
 const user = Astro.locals.user;
 if (!user || !isAdmin(user.id)) return Astro.redirect('/');
 const csrfToken = tokenCsrf(Astro.cookies);
 
-const { data, error } = await supabaseAdmin.from('cursos').select('id, identificador, grupo_whatsapp').range(0, 9999);
+const [{ data, error: errorCursos }, { data: dictadosRaw, error: errorDictados }, { data: materiasRaw }] = await Promise.all([
+  supabaseAdmin.from('cursos').select('id, identificador, grupo_whatsapp').range(0, 9999),
+  supabaseAdmin.from('dictados').select('id, curso_id, materia_id, grupo_whatsapp').range(0, 19999),
+  supabaseAdmin.from('materias').select('id, nombre'),
+]);
+const error = errorCursos || errorDictados;
 if (error) console.error('[admin/grupos]', error.message);
-const cursos = ((data || []) as any[]).sort((a, b) => compararCursos(a.identificador, b.identificador));
-const conGrupo = cursos.filter((c) => c.grupo_whatsapp).length;
+const esH = (ident: string) => /^\d+H/i.test(ident);
+const todos = (data || []) as any[];
+const cursos = todos.filter((c) => !esH(c.identificador)).sort((a, b) => compararCursos(a.identificador, b.identificador));
+const identDe = new Map(todos.map((c) => [c.id, c.identificador as string]));
+const materiaDe = new Map((materiasRaw || []).map((m: any) => [m.id, m.nombre as string]));
+const intensivos = ((dictadosRaw || []) as any[])
+  .map((d) => ({ ...d, ident: identDe.get(d.curso_id) || '', materia: materiaDe.get(d.materia_id) || '' }))
+  .filter((d) => esH(d.ident))
+  .sort((a, b) => a.materia.localeCompare(b.materia) || compararCursos(a.ident, b.ident));
+const conGrupo = [...cursos, ...intensivos].filter((c) => c.grupo_whatsapp).length;
 ---
 
 <Layout title="Grupos de WhatsApp - Panel de admin" crumbs={[{ label: 'Panel de admin', href: '/admin' }, { label: 'Grupos de WhatsApp' }]}>
@@ -27,7 +40,7 @@ const conGrupo = cursos.filter((c) => c.grupo_whatsapp).length;
       <div class="topic">
         <div>
           <h1>Grupos de WhatsApp</h1>
-          <p>{error ? 'Falta correr la migración 22 en la base.' : `${conGrupo} de ${cursos.length} cursos con grupo.`}</p>
+          <p>{error ? 'Falta correr la migración 22 en la base.' : `${conGrupo} de ${cursos.length + intensivos.length} cursos con grupo.`}</p>
         </div>
       </div>
 
@@ -58,6 +71,21 @@ const conGrupo = cursos.filter((c) => c.grupo_whatsapp).length;
                 </tbody>
               </table>
             </div>
+            {intensivos.length > 0 && (
+              <div class="grid-tbl" style="margin-top:12px">
+                <table>
+                  <thead><tr><th>Intensivo</th><th>Link del grupo</th></tr></thead>
+                  <tbody>
+                    {intensivos.map((d) => (
+                      <tr>
+                        <td><b>{d.ident}</b><div class="sub">{d.materia}</div></td>
+                        <td><input type="text" inputmode="url" class="ainput" style="width:100%" data-dictado={d.id} data-antes={d.grupo_whatsapp || ''} value={d.grupo_whatsapp || ''} aria-label={`Link del grupo del ${d.ident} de ${d.materia}`} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             <div class="toolbar"><button type="submit" class="btn primary">Guardar grupos</button></div>
           </form>
         </>
@@ -70,6 +98,8 @@ const conGrupo = cursos.filter((c) => c.grupo_whatsapp).length;
   import { adminFetch, aviso } from '../../scripts/admin-api';
   import { leerLineasGrupos } from '../../lib/grupos';
 
+  // "Pegar varios" es para los cursos; los intensivos tienen un grupo por materia y se cargan en su tabla
+  const intensivos = [...document.querySelectorAll<HTMLInputElement>('#g-form input[data-dictado]')];
   const campos = [...document.querySelectorAll<HTMLInputElement>('#g-form input[data-id]')];
 
   // Completa la lista sin guardar: se revisa y después "Guardar grupos"
@@ -87,7 +117,7 @@ const conGrupo = cursos.filter((c) => c.grupo_whatsapp).length;
     const r = document.getElementById('g-resultado')!;
     r.textContent = [
       `${listos} completado${listos === 1 ? '' : 's'}. Falta guardar.`,
-      faltan.length ? `No existen en el sitio: ${faltan.join(', ')}.` : '',
+      faltan.length ? `No están entre los cursos: ${faltan.join(', ')}.` : '',
       sinLeer.length ? `No se entendieron: ${sinLeer.join(' | ')}` : '',
     ].filter(Boolean).join(' ');
     r.classList.remove('hidden');
@@ -95,10 +125,12 @@ const conGrupo = cursos.filter((c) => c.grupo_whatsapp).length;
 
   document.getElementById('g-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const grupos = campos.filter((c) => c.value.trim() !== c.dataset.antes).map((c) => ({ id: Number(c.dataset.id), url: c.value.trim() }));
-    if (!grupos.length) { aviso('No hay cambios para guardar.'); return; }
+    const cambio = (c: HTMLInputElement) => c.value.trim() !== c.dataset.antes;
+    const grupos = campos.filter(cambio).map((c) => ({ id: Number(c.dataset.id), url: c.value.trim() }));
+    const deIntensivos = intensivos.filter(cambio).map((c) => ({ dictado_id: Number(c.dataset.dictado), url: c.value.trim() }));
+    if (!grupos.length && !deIntensivos.length) { aviso('No hay cambios para guardar.'); return; }
     try {
-      await adminFetch('/api/admin/cursos', { action: 'set_grupos', grupos });
+      await adminFetch('/api/admin/cursos', { action: 'set_grupos', grupos, intensivos: deIntensivos });
       aviso('Grupos guardados.');
       setTimeout(() => location.reload(), 900);
     } catch (err) { aviso((err as Error).message, true); }

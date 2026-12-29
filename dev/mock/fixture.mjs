@@ -51,6 +51,11 @@ for (const n of [1, 2, 3, 4, 5]) {
     }
   });
 }
+// Un curso intensivo (H) en dos materias, con un grupo de WhatsApp en cada una
+{
+  const c = { id: cid++, identificador: '1H10/10', anio_carrera: 1, turno: 'TARDE' }; cursos.push(c);
+  materias.filter((m) => m.nivel === 1).slice(0, 2).forEach((m, i) => dictados.push({ id: did++, curso_id: c.id, materia_id: m.id, periodo_dictado: 'PRIMER_CUATRIMESTRE', es_contracuatrimestral: false, es_intensivo: true, grupo_whatsapp: i ? null : 'https://chat.whatsapp.com/DemoIntensivo000000', created_at: '2026-02-20T10:00:00Z', updated_at: '2026-03-02T10:00:00Z' }));
+}
 for (let i = 0; i < 14; i++) {
   const m = pick(materias);
   experiencias_finales.push({ id: i + 1, votos_utilidad: Math.floor(rnd() * 6), user_id: i === 0 ? 'u-demo' : 'otro', es_anonima: i % 3 !== 1, nombre_usuario: i === 0 ? 'Sofía Rivas' : pick(ALUMNOS), materia_id: m.id, anio: 2026 - Math.floor(rnd() * 3), mesa: pick(['Diciembre', 'Febrero', 'Julio', 'Especial']), profesor_nombre: rnd() < .3 ? null : pick(profesores).nombre_completo, comentario: pick(['Tomaron dos ejercicios prácticos y una pregunta de teoría. Duró tres horas, corrigieron en el día.', 'Oral con el titular. Pregunta mucho sobre los TPs, tené todo fresco.', 'Escrito largo, el práctico fue más difícil que en los parciales. Repasen series y límites.']), created_at: new Date(Date.UTC(2026, 10, 6) - i * 5 * 86400000).toISOString() });
